@@ -17,7 +17,7 @@ This image is the runtime container for marathon match scoring tasks launched by
 
 ## Isolation model
 
-- The container entrypoint runs as non-root uid `10000` (`runner-parent`) with primary group `runner`. Do not override the ECS task-definition `user`; the entrypoint rejects any other uid so an accidental root override cannot weaken the image's default boundary.
+- The container entrypoint runs as non-root uid `10000` (`runner-parent`) with primary group `runner`. Set the ECS task-definition `user` to the image's `runner-parent:runner` identity. The entrypoint verifies uid 10000 at startup.
 - The trusted parent runner performs network bootstrap work: fetch challenge config, download tester/submission artifacts, upload artifacts, and post the scoring callback. Submission downloads authenticate the initial API request, then follow short-lived signed-storage redirects without forwarding the API bearer token across origins.
 - The tester executes in a separate child JVM launched through the setuid-root `mm-runner-isolate` bridge as uid/gid `10001` (`runner`) with a scrubbed environment. The bridge forks, drops the child permanently to `runner`, and drops its supervisor back to `runner-parent` with only `CAP_KILL` for timeout forwarding. Distinct parent/tester UIDs prevent the tester from reading trusted parent process state such as `ACCESS_TOKEN` through `/proc`. Both setuid helpers are owned by `root:runner` with mode `4750`, so only the trusted parent and tester accounts can invoke them; the submitted `scorer` account cannot.
 - Generic submitted solution commands execute through the setuid-root `mm-scorer-isolate` bridge as uid/gid `10002` (`scorer`). The bridge drops its supervisor back to the invoking `runner` uid after it forks the solution child, retaining only `CAP_KILL` so tester timeouts can still terminate the lower-privilege solution process group.
@@ -76,7 +76,8 @@ aws ecs describe-task-definition \
   --query 'taskDefinition' > /tmp/mm-taskdef.json
 
 jq --arg C "$CONTAINER_NAME" --arg I "$NEW_IMAGE" '
-  .containerDefinitions |= map(if .name == $C then .image = $I else . end)
+  .runtimePlatform.operatingSystemFamily = "LINUX"
+  | .containerDefinitions |= map(if .name == $C then .image = $I | .user = "runner-parent:runner" else . end)
   | del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)
 ' /tmp/mm-taskdef.json > /tmp/mm-taskdef.new.json
 

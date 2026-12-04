@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "marathon-match-api-v6": "marathon-match-api-v6"
+  },
+  "imageUsers": {
+    "marathon-match-api-v6": "app"
   }
 }
