@@ -18,5 +18,10 @@
   },
   "imageUsers": {
     "marathon-match-api-v6": "app"
+  },
+  "devJwtParameters": {
+    "marathon-match-api-v6": [
+      "/config/common/global-appvar/JWT_ISSUER_POLICIES"
+    ]
   }
 }
