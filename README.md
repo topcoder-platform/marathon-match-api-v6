@@ -4,7 +4,7 @@ NestJS service for managing marathon match scorer configuration, compiling teste
 
 ## Development runtime
 
-Use Node.js 26.5.1 and pnpm 11.15.1. Run `nvm use` in this project before running pnpm commands.
+Use Node.js 26.13.1 and pnpm 11.15.1. Run `nvm use` in this project before running pnpm commands.
 The production image uses Alpine's dynamically linked Node.js package and
 patched system OpenSSL, and runs as the unprivileged `app` user (UID 10001).
 Both Docker stages use the same Alpine release. The runtime accepts Alpine's
@@ -508,3 +508,7 @@ overrides of these four keys with the global values before deployment. Parameter
 are consumed on deployment/task startup; changing Parameter Store alone does not
 replace running tasks. Existing role, scope, ownership and active-session checks
 continue after JWT verification.
+
+## Amazon MSK on ECS
+
+ECS injects `/config/common/global-appvar/MSK_IAM_BROKERS` as `MSK_IAM_BROKERS`. Set this SecureString to the comma-separated private IAM bootstrap addresses returned by MSK for the task region. The client verifies the broker certificate and signs each SASL/OAUTHBEARER handshake with its ECS task role. Provision its topic and consumer-group permissions before deployment. Local Kafka development can continue to use the existing broker settings.

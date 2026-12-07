@@ -11,13 +11,13 @@ This image is the runtime container for marathon match scoring tasks launched by
 - Kotlin/JVM 2.4.10 compiler support for tester-side `.kt` submission compilation (`kotlinc`); the unused main-kts scripting plugin is omitted
 - Python 3 runtime support for tester-side submission execution (`python3`)
 - C# (Mono) compiler/runtime support for tester-side submission compilation and execution (`mcs`, `mono`)
-- C# (.NET 7 / C# 11 and .NET 10 / C# 14) support for tester-side submission compilation (`dotnet publish`); the maintained .NET 10 SDK compiles both targets and the image retains only the .NET 7 reference assemblies required to compile `net7.0`. Generated projects set `UseAppHost=false` and `RollForward=Major`, so both targets execute on patched .NET 10. The unsupported .NET 7 runtime is no longer installed
+- C# (.NET 7 / C# 11 and .NET 10 / C# 14) support for tester-side submission compilation (`dotnet publish`); the maintained .NET 10 SDK compiles both targets and the image retains only the .NET 7 reference assemblies required to compile `net7.0`. Generated console projects use the installed targeting packs and skip downloads for unused frameworks. They set `UseAppHost=false` and `RollForward=Major`, so both targets execute on patched .NET 10. The unsupported .NET 7 runtime is no longer installed
 - Alpine-maintained Rust compiler support for tester-side submission compilation (`rustc`)
 - native `mm-runner-isolate` and `mm-scorer-isolate` helpers that scrub the child JVM environment, run the tester JVM as the non-root `runner` user, run submitted solutions as the separate non-root `scorer` user, restrict submitted-solution filesystem access, block `io_uring`, and block non-`AF_UNIX` sockets for submitted solution processes
 
 ## Isolation model
 
-- The container entrypoint runs as non-root uid `10000` (`runner-parent`) with primary group `runner`. Do not override the ECS task-definition `user`; the entrypoint rejects any other uid so an accidental root override cannot weaken the image's default boundary.
+- The container entrypoint runs as non-root uid `10000` (`runner-parent`) with primary group `runner`. Set the ECS task-definition `user` to the image's `runner-parent:runner` identity. The entrypoint verifies uid 10000 at startup.
 - The trusted parent runner performs network bootstrap work: fetch challenge config, download tester/submission artifacts, upload artifacts, and post the scoring callback. Submission downloads authenticate the initial API request, then follow short-lived signed-storage redirects without forwarding the API bearer token across origins.
 - The tester executes in a separate child JVM launched through the setuid-root `mm-runner-isolate` bridge as uid/gid `10001` (`runner`) with a scrubbed environment. The bridge forks, drops the child permanently to `runner`, and drops its supervisor back to `runner-parent` with only `CAP_KILL` for timeout forwarding. Distinct parent/tester UIDs prevent the tester from reading trusted parent process state such as `ACCESS_TOKEN` through `/proc`. Both setuid helpers are owned by `root:runner` with mode `4750`, so only the trusted parent and tester accounts can invoke them; the submitted `scorer` account cannot.
 - Generic submitted solution commands execute through the setuid-root `mm-scorer-isolate` bridge as uid/gid `10002` (`scorer`). The bridge drops its supervisor back to the invoking `runner` uid after it forks the solution child, retaining only `CAP_KILL` so tester timeouts can still terminate the lower-privilege solution process group.
@@ -55,7 +55,7 @@ Optional variables:
 - `PLATFORM`: Docker platform target (default `linux/amd64`).
 - `PUSH_LATEST`: set to `false` to skip `:latest`.
 
-The script prints the final pushed image URI(s), which can be referenced directly in an ECS task definition.
+Release builds pull current base images and refresh the Alpine runtime packages even when a previous build is cached. The script prints the final pushed image URI(s), which can be referenced directly in an ECS task definition.
 
 ## Configure marathon-match-api-v6 to use the image
 
@@ -76,7 +76,8 @@ aws ecs describe-task-definition \
   --query 'taskDefinition' > /tmp/mm-taskdef.json
 
 jq --arg C "$CONTAINER_NAME" --arg I "$NEW_IMAGE" '
-  .containerDefinitions |= map(if .name == $C then .image = $I else . end)
+  .runtimePlatform.operatingSystemFamily = "LINUX"
+  | .containerDefinitions |= map(if .name == $C then .image = $I | .user = "runner-parent:runner" else . end)
   | del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)
 ' /tmp/mm-taskdef.json > /tmp/mm-taskdef.new.json
 
@@ -171,7 +172,7 @@ This compiles the native helper in no-user-drop test mode, runs a Python
 After building the image, run both checks without overriding its default non-root user:
 
 ```bash
-docker run --rm --entrypoint /app/scripts/test-languages.sh mm-ecs-runner:local
+docker run --rm --network none --entrypoint /app/scripts/test-languages.sh mm-ecs-runner:local
 docker run --rm --entrypoint bash -v "$PWD:/source:ro" mm-ecs-runner:local /source/ecs-runner/scripts/test-mm-net-isolate-socket-block.sh
 ```
 
