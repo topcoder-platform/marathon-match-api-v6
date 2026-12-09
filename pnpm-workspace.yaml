@@ -1,7 +1,8 @@
 packages:
   - .
 overrides:
-  cross-spawn@^7: 7.1.0
+  terser@^5: 5.51.4
+  cross-spawn@^7: 7.1.2
   '@babel/core@^7': 7.29.6
   '@isaacs/brace-expansion': 5.0.1
   '@xhmikosr/decompress@^10': 10.2.2
@@ -43,10 +44,10 @@ overrides:
   '@humanfs/node': 0.16.8
   minimatch@<9: file:tools/minimatch-compat
   minimatch@>=9: 11.0.8
-  glob@>=9: 14.0.2
+  glob@>=9: 14.0.7
   proxy-addr: 2.0.8
   mysql2: 3.23.1
-  dompurify: 3.4.17
+  dompurify: 3.5.1
   baseline-browser-mapping: 2.11.0
   browserslist: 4.28.8
 allowBuilds:
