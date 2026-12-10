@@ -1,5 +1,11 @@
 # marathon-match-api-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**Scoring records.** Test submission runs can associate a member ID with a filename. Completion-notification records can hold a member handle and recipient email. Task or submission IDs can link a score and its execution history back to the competitor. [schema.prisma](../prisma/schema.prisma)
+
+**Scoring artifacts.** Source archives, filenames and runner output may contain identifying text supplied by a competitor. Restrict original artifacts, individual scoring logs and delivery records to the authorized match context. [submission-phase-scoring.md](../docs/submission-phase-scoring.md) · [submission-runner-log-access.guard.ts](../src/shared/guards/submission-runner-log-access.guard.ts)
+
 ## Data in motion
 
 Resolve the submission and challenge, load the active tester and phase configuration and determine whether scoring applies. Launch the scorer and correlate its task and runner history with the submission. Results feed the scoring and review paths after the initial event returns.
