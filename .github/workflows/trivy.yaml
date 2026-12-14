@@ -55,6 +55,7 @@ jobs:
           limit-severities-for-sarif: true
           scanners: vuln,secret,misconfig,license
           github-pat: ${{ secrets.GITHUB_TOKEN }}
+          trivyignores: ".trivyignore.yaml"
 
       - name: Report findings
         shell: bash
@@ -95,7 +96,9 @@ jobs:
           report="$RUNNER_TEMP/trivy-snapshot.sarif"
           for sha in "${commits[@]}"; do
             git worktree add --quiet --detach "$tree" "$sha"
-            (cd "$tree" && trivy fs --offline-scan --include-dev-deps --scanners vuln,secret,misconfig,license \
+            ignore=()
+            if [[ -f "$tree/.trivyignore.yaml" ]]; then ignore=(--ignorefile .trivyignore.yaml); fi
+            (cd "$tree" && trivy fs "${ignore[@]}" --offline-scan --include-dev-deps --scanners vuln,secret,misconfig,license \
               --severity CRITICAL,HIGH,MEDIUM,UNKNOWN --format sarif --output "$report" .)
             git worktree remove --force "$tree"
             count=$(jq -e '[.runs[].results[]?] | length' "$report")

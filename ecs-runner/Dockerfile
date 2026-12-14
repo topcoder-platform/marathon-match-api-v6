@@ -80,4 +80,8 @@ ENV DOTNET_NOLOGO=1
 ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Djava.awt.headless=true -Dfile.encoding=UTF-8"
 
 USER runner-parent:runner
+# The runner is a one-shot ECS task without a listening port. Report healthy
+# while the entrypoint has exec'd into the runner JVM (procps provides pgrep).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["pgrep", "-f", "/app/mm-ecs-runner.jar"]
 ENTRYPOINT ["/app/scripts/entrypoint.sh"]
