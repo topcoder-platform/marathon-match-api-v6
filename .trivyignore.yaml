@@ -1,0 +1,10 @@
+licenses:
+  - id: Apache-2.0
+    paths: ["ecs-runner/pom.xml", "ecs-runner/boilerplate/pom.xml", "src/java/boilerplate/pom.xml"]
+    statement: >-
+      Permissive license of the Java runner/tester-harness dependencies (Apache HttpComponents, Jackson, Commons
+      Codec/Logging). It is compatible with distribution in the runner image and the tester boilerplate.
+  - id: MIT
+    paths: ["ecs-runner/pom.xml", "ecs-runner/boilerplate/pom.xml", "src/java/boilerplate/pom.xml"]
+    statement: >-
+      Permissive license of SLF4J (slf4j-api, slf4j-simple) used by the Java runner and tester harness.
